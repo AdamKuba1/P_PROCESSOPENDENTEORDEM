@@ -1,0 +1,98 @@
+CREATE OR REPLACE PROCEDURE MEGAERP."P_PROCESSOPENDENTEORDEM" (pOrg_In_Codigo     Number,
+                                                       pFil_In_Codigo     Number,
+                                                       pOrd_Seq_In_Codigo Number,
+                                                       pOrd_In_Codigo     Number) IS
+-- return;
+
+    V_ORD_RE_QTDE_RECEBIDA    MEGAERP.PRO_ORDENS.ORD_RE_QTDE_RECEBIDA%TYPE;
+    V_MENSAGEM VARCHAR2(4000) DEFAULT NULL;
+    V_PRO_IN_CODIGO           MEGAERP.EST_PRODUTOS.PRO_IN_CODIGO%TYPE;
+    V_DDE_ST_SITUACAO         MEGAERP.PRO_DEMANDA_DEP.DDE_ST_SITUACAO%TYPE;
+    V_DDE_RE_QTDE_REQUISITADA MEGAERP.PRO_DEMANDA_DEP.DDE_RE_QTDE_REQUISITADA%TYPE;
+    V_COUNT                   NUMBER(2) DEFAULT NULL;
+
+    RAISE_APPLICATION_ERROR(-20100, 'TESTE TI ELSE') ;
+
+
+    
+BEGIN
+    -->NÃO PERMITIR QUANTIDADE REQUISITADA ZERADA
+    BEGIN
+    SELECT NVL(A.ORD_RE_QTDE_RECEBIDA,0)
+      INTO V_ORD_RE_QTDE_RECEBIDA
+      FROM MEGAERP.PRO_ORDENS A
+     WHERE A.ORG_TAB_IN_CODIGO  = 53
+       AND A.ORG_PAD_IN_CODIGO  = 1
+       AND A.ORG_IN_CODIGO      = pOrg_In_Codigo
+       AND A.ORG_TAU_ST_CODIGO  = 'G'
+       AND A.ORD_SEQ_IN_CODIGO  = pOrd_Seq_In_Codigo
+       AND A.ORD_IN_CODIGO      = pOrd_In_Codigo;
+ 
+    EXCEPTION WHEN NO_DATA_FOUND THEN
+         V_ORD_RE_QTDE_RECEBIDA := 0;
+    END; 
+  
+
+    IF ( V_ORD_RE_QTDE_RECEBIDA <> 0) THEN
+    
+
+           FOR R IN ( SELECT PRO.PRO_IN_CODIGO
+                            ,DDE.DDE_ST_SITUACAO
+                            ,DDE.DDE_RE_QTDE_REQUISITADA
+                            ,DDE.Com_In_Codigo
+                        FROM MEGAERP.PRO_DEMANDA_DEP DDE
+                       INNER JOIN megaerp.EST_PRODUTOS PRO
+                          ON DDE.COM_TAB_IN_CODIGO = PRO.PRO_TAB_IN_CODIGO
+                         AND DDE.COM_PAD_IN_CODIGO = PRO.PRO_PAD_IN_CODIGO
+                         AND DDE.COM_IN_CODIGO     = PRO.PRO_IN_CODIGO
+                       WHERE DDE.ORG_TAB_IN_CODIGO = 53
+                         AND DDE.ORG_PAD_IN_CODIGO = 1
+                         AND DDE.ORG_IN_CODIGO     = pOrg_In_Codigo
+                         AND DDE.ORG_TAU_ST_CODIGO = 'G'
+                         AND DDE.ORD_TAB_IN_CODIGO = 218
+                         AND DDE.ORD_SEQ_IN_CODIGO = pOrd_Seq_In_Codigo
+                         AND DDE.ORD_IN_CODIGO     = pOrd_In_Codigo
+                         AND DDE.DDE_ST_SITUACAO   IN ('AB','CP')
+                         AND PRO.PRO_ST_POLITICAREPOSICAO <> 'GRA')
+                         
+          LOOP               
+              IF R.DDE_ST_SITUACAO <> 'EN'   THEN --AND   R.DDE_RE_QTDE_REQUISITADA <> 0
+     
+                 -- IF R.DDE_ST_SITUACAO = 'AB' AND   R.DDE_RE_QTDE_REQUISITADA = 0  THEN 
+     
+                    RAISE_APPLICATION_ERROR(-20100, '______________________________________________________________________________________________________'||CHR(13)||
+                                                    ' DESCRIÇÃO DO ERRO: NÃO É POSSÍVEL ENCERRAR APONTAMENTO DO(S) ITEM(NS) ABAIXO DA OP '|| pOrd_In_Codigo ||''||CHR(13)||
+                                                    ' COM DEMANDA EM ABERTO:'||R.Com_In_Codigo||' E QUANTIDADE REQUISITADA IGUAL A ZERO!                   '  ||CHR(13) || 
+                                                    '______________________________________________________________________________________________________' ||CHR(13) ) ;
+                                                       
+               /* ELSE                                
+      
+                    RAISE_APPLICATION_ERROR(-20100, '______________________________________________________________________________________________________'||CHR(13)||
+                                                    ' DESCRIÇÃO DO ERRO: NÃO É POSSÍVEL ENCERRAR APONTAMENTO DO(S) ITEM(NS) ABAIXO DA OP '|| pOrd_In_Codigo ||''||CHR(13)||
+                                                    ' COM DEMANDA:'||R.Com_In_Codigo||  ', COM QUANTIDADE REQUISITADA IGUAL A ZERO! ' ||CHR(13) || 
+                                                    '______________________________________________________________________________________________________' ||CHR(13) ) ;
+      
+                  END IF;
+                 */
+              ELSE 
+
+               RAISE_APPLICATION_ERROR(-20100, 'TESTE TI- OK - QTDE_REQUISITADA <> 0 PODE ALTERAR para o ITEM: ,  '||R.Com_In_Codigo || ' '); 
+
+              END IF;
+              
+              
+              RAISE_APPLICATION_ERROR(-20100, 'PASSOU'|| R.PRO_IN_CODIGO||
+                                    'SItuacao'||R.DDE_ST_SITUACAO||''
+                                     );
+    
+          END LOOP;
+          
+    ELSE
+               
+        RAISE_APPLICATION_ERROR(-20100, 'TESTE TI ELSE'); 
+      
+          
+    END IF;      
+
+
+END P_PROCESSOPENDENTEORDEM;
